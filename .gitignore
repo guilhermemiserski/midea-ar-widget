@@ -1,0 +1,7 @@
+.venv/
+device.json
+account.json
+__pycache__/
+build/
+dist/
+*.pyc

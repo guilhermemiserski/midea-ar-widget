@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Ar · Midea</title>
+  <style>
+    :root {
+      --accent: #3aa0d8;
+      --text: #f4f6f8;
+      --muted: #a7adb6;
+      --line: rgba(255, 255, 255, 0.18);
+      --fill: #1a1e24;
+      --track: rgba(255, 255, 255, 0.08);
+      --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    }
+
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: #1a1e24;
+      color: var(--text);
+      font-family: "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", sans-serif;
+      font-size: 16px;
+      overflow: hidden;
+    }
+
+    body.compact .more { opacity: 0; transform: translateX(16px); pointer-events: none; }
+    body.is-collapsed .more { display: none; }
+    body.compact .chev.up, body:not(.compact) .chev.down { display: none; }
+    .chev.down, .chev.up { transform: rotate(90deg); }
+
+    .stage, .widget, .gate { height: 100%; }
+    .stage { display: block; }
+
+    .widget, .gate {
+      background: var(--fill);
+    }
+
+    .widget {
+      display: flex;
+      flex-direction: row;
+      align-items: stretch;
+    }
+
+    header, .readout, .who, .actions, .name {
+      display: flex;
+      align-items: center;
+    }
+
+    .face {
+      width: 344px;
+      flex: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 14px 10px;
+    }
+    header { justify-content: space-between; gap: 8px; }
+    .who { gap: 10px; min-width: 0; flex: 1; }
+    .titles { min-width: 0; }
+    h1 { margin: 0; font-size: 15px; font-weight: 650; }
+    .meta { margin: 0; color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .mark {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      flex: none;
+      color: var(--accent);
+      background: color-mix(in srgb, var(--accent) 22%, transparent);
+    }
+
+    .mark .ico { display: none; width: 22px; height: 22px; }
+    .widget[data-mode="cool"] .mark .cool,
+    .widget[data-mode="heat"] .mark .heat,
+    .widget[data-mode="auto"] .mark .auto,
+    .widget[data-mode="dry"] .mark .dry,
+    .widget[data-mode="fan"] .mark .fan { display: block; }
+    .widget.off .mark { color: #9aa0a8; background: rgba(255, 255, 255, 0.08); }
+
+    .ico { width: 18px; height: 18px; display: block; flex: none; }
+
+    .actions { gap: 6px; }
+    button, input { font: inherit; color: inherit; }
+    button {
+      min-height: 36px;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      cursor: pointer;
+      transition: transform 160ms var(--ease-out);
+    }
+    button:active { transform: scale(0.97); }
+    button:disabled:active { transform: none; }
+    button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    .icon {
+      width: 36px;
+      min-height: 36px;
+      padding: 0;
+      display: grid;
+      place-items: center;
+      background: var(--track);
+      color: var(--text);
+    }
+    .icon:hover { background: rgba(255, 255, 255, 0.14); }
+    #power:not(.is-on) { background: var(--accent); color: #fff; }
+    #power.is-on { color: var(--accent); }
+
+    .readout { justify-content: center; gap: 8px; }
+    .step {
+      width: 36px;
+      height: 36px;
+      padding: 0;
+      display: grid;
+      place-items: center;
+      background: var(--track);
+    }
+    .step .ico { width: 18px; height: 18px; }
+    .step:disabled { opacity: 0.35; cursor: default; }
+    .figure {
+      min-width: 92px;
+      text-align: center;
+      padding: 2px 8px 4px;
+      border-radius: 4px;
+      background: #0c0e12;
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.55);
+    }
+    .target {
+      width: 92px;
+      border: 0;
+      background: transparent;
+      color: color-mix(in srgb, var(--accent) 72%, white);
+      font-family: "Segoe UI Variable Display", "Segoe UI Variable", "Segoe UI", sans-serif;
+      font-size: 40px;
+      line-height: 1;
+      font-weight: 600;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+      text-shadow: 0 0 10px color-mix(in srgb, var(--accent) 70%, transparent);
+    }
+    .widget.off .figure { background: #14171c; }
+    .widget.off .target { color: #5c6570; text-shadow: none; }
+    .target::-webkit-outer-spin-button,
+    .target::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+    .range { width: 100%; height: 22px; margin: 0; accent-color: var(--accent); }
+
+    .alert {
+      margin: 0;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(226, 91, 50, 0.16);
+      color: #ffb4a2;
+      font-size: 14px;
+    }
+
+    .more {
+      width: 360px;
+      flex: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 10px;
+      min-height: 0;
+      padding: 12px 14px;
+      border-right: 1px solid var(--line);
+      transition: opacity 180ms var(--ease-out), transform 180ms var(--ease-out);
+    }
+    .label { display: block; margin-bottom: 6px; font-size: 13px; color: var(--muted); }
+    .segments {
+      display: grid;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 12px;
+      background: var(--track);
+    }
+    .modes { grid-template-columns: repeat(5, 1fr); }
+    .fans { grid-template-columns: repeat(4, 1fr); }
+    .segments button {
+      min-height: 48px;
+      padding: 4px 0;
+      border-radius: 8px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+    .segments button[aria-checked="true"] { background: var(--accent); color: #fff; }
+
+    .rows { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; }
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 14px;
+      line-height: 1;
+    }
+    .name { gap: 6px; }
+    .row input {
+      appearance: none;
+      width: 40px;
+      height: 24px;
+      margin: 0;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      position: relative;
+      flex: none;
+    }
+    .row input::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #fff;
+      transition: transform 160ms var(--ease-out);
+    }
+    .row input:checked { background: var(--accent); }
+    .row input:checked::after { transform: translateX(16px); }
+
+    .field { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+    .field .label { margin: 0; }
+    .clock { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+    .clock-value { min-width: 48px; text-align: center; font-variant-numeric: tabular-nums; font-weight: 650; }
+    .text { padding: 0 4px; color: var(--muted); }
+    .field input, .gate input {
+      height: 36px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--track);
+      padding: 0 10px;
+      color-scheme: dark;
+    }
+    .field input { width: 84px; }
+    .help { width: 100%; margin: 0; font-size: 13px; color: var(--muted); }
+
+    .gate {
+      display: none;
+      width: 100%;
+      flex-direction: column;
+      gap: 8px;
+      padding: 16px;
+    }
+    .gate-bar { display: flex; align-items: center; gap: 8px; }
+    .gate h1 { flex: 1; }
+    .gate p { margin: 0 0 4px; color: var(--muted); font-size: 14px; line-height: 1.4; }
+    .gate input { width: 100%; }
+    .gate .primary {
+      height: 40px;
+      margin-top: 6px;
+      background: var(--accent);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .spin {
+      width: 14px;
+      height: 14px;
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: turn 700ms linear infinite;
+    }
+    @keyframes turn { to { transform: rotate(360deg); } }
+    .gate .error { margin: 0; color: #ffb4a2; min-height: 20px; font-size: 14px; }
+    body.needs-login .stage { display: none; }
+    body.needs-login .gate { display: flex; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .row input::after, button, .spin, .more { transition: none; animation: none; }
+      button:active { transform: none; }
+    }
+  </style>
+</head>
+<body class="compact is-collapsed">
+  <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+    <symbol id="i-cool" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 2v20M2 12h20M4.9 4.9l14.2 14.2M19.1 4.9 4.9 19.1M12 6l-2-2M12 6l2-2M12 18l-2 2M12 18l2 2M6 12l-2-2M6 12l-2 2M18 12l2-2M18 12l2 2"/></symbol>
+    <symbol id="i-heat" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.4-.5-2-1-3-1.1-2.1-.2-4 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.2.4-2.3 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></symbol>
+    <symbol id="i-auto" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M14 14.8V3.5a2.5 2.5 0 0 0-5 0v11.3a4.5 4.5 0 1 0 5 0z"/></symbol>
+    <symbol id="i-dry" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5S13 5.5 12 3c-.5 2.5-2 4.9-4 6.5S5 13 5 15a7 7 0 0 0 7 7z"/></symbol>
+    <symbol id="i-fan" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M10.8 16.4a6.1 6.1 0 0 1-8.6-7l5.4 1.4a6.1 6.1 0 0 1 7-8.6l-1.4 5.4a6.1 6.1 0 0 1 8.6 7l-5.4-1.4a6.1 6.1 0 0 1-7 8.6l1.4-5.4z"/><path fill="currentColor" d="M12 12.8a.8.8 0 1 0 0-1.6.8.8 0 0 0 0 1.6z"/></symbol>
+    <symbol id="i-cycle" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5"/></symbol>
+    <symbol id="i-low" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M6 18v-3M12 18v-6M18 18v-9" opacity=".28"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M6 18v-3"/></symbol>
+    <symbol id="i-mid" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M18 18v-9" opacity=".28"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M6 18v-3M12 18v-6"/></symbol>
+    <symbol id="i-high" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M6 18v-3M12 18v-6M18 18v-9"/></symbol>
+    <symbol id="i-swing" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 2v20M8 6l4-4 4 4M8 18l4 4 4-4"/></symbol>
+    <symbol id="i-leaf" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.5 19 2c1 2 2 4.2 2 8 0 5.5-4.8 10-10 10zM2 21c0-3 1.8-5.4 5.1-6C9.5 14.5 12 13 13 12"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></symbol>
+    <symbol id="i-screen" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 5h18v12H3zM8 21h8M12 17v4"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="m6 15 6-6 6 6"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M5 12h14"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-power" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3v9M7.1 6.1a7 7 0 1 0 9.8 0"/></symbol>
+  </svg>
+
+  <form class="gate" id="login">
+    <div class="gate-bar">
+      <h1 class="pywebview-drag-region">Entrar no SmartHome</h1>
+      <button class="icon" id="gate-close" type="button" aria-label="Fechar"><svg class="ico"><use href="#i-x"/></svg></button>
+    </div>
+    <p>Mesma conta do aplicativo no celular. A senha não fica salva.</p>
+    <label class="label" for="email">E-mail</label>
+    <input id="email" type="email" autocomplete="username" required />
+    <label class="label" for="password">Senha</label>
+    <input id="password" type="password" autocomplete="current-password" required />
+    <button class="primary" id="go" type="submit"><span class="spin" id="go-spin" hidden></span><span id="go-label">Entrar</span></button>
+    <p class="error" id="login-error"></p>
+  </form>
+
+  <div class="stage">
+    <article class="widget" id="widget" data-mode="cool">
+      <div class="more">
+        <div class="group">
+          <span class="label" id="mode-label">Modo</span>
+          <div class="segments modes" id="modes" role="radiogroup" aria-labelledby="mode-label">
+            <button type="button" role="radio" data-mode="cool" aria-checked="true"><svg class="ico"><use href="#i-cool"/></svg>Frio</button>
+            <button type="button" role="radio" data-mode="heat" aria-checked="false"><svg class="ico"><use href="#i-heat"/></svg>Quente</button>
+            <button type="button" role="radio" data-mode="auto" aria-checked="false"><svg class="ico"><use href="#i-auto"/></svg>Auto</button>
+            <button type="button" role="radio" data-mode="dry" aria-checked="false"><svg class="ico"><use href="#i-dry"/></svg>Seco</button>
+            <button type="button" role="radio" data-mode="fan" aria-checked="false"><svg class="ico"><use href="#i-fan"/></svg>Vento</button>
+          </div>
+        </div>
+        <div class="group">
+          <span class="label" id="fan-label">Ventilador</span>
+          <div class="segments fans" id="fans" role="radiogroup" aria-labelledby="fan-label">
+            <button type="button" role="radio" data-fan="auto" aria-checked="false"><svg class="ico"><use href="#i-cycle"/></svg>Auto</button>
+            <button type="button" role="radio" data-fan="low" aria-checked="false"><svg class="ico"><use href="#i-low"/></svg>Baixa</button>
+            <button type="button" role="radio" data-fan="medium" aria-checked="true"><svg class="ico"><use href="#i-mid"/></svg>Média</button>
+            <button type="button" role="radio" data-fan="high" aria-checked="false"><svg class="ico"><use href="#i-high"/></svg>Alta</button>
+          </div>
+        </div>
+        <div class="rows">
+          <label class="row" for="swing"><span class="name"><svg class="ico"><use href="#i-swing"/></svg>Oscilar</span><input id="swing" type="checkbox" role="switch" data-toggle="swing" checked /></label>
+          <label class="row" for="eco"><span class="name"><svg class="ico"><use href="#i-leaf"/></svg>Eco</span><input id="eco" type="checkbox" role="switch" data-toggle="eco" /></label>
+          <label class="row" for="turbo"><span class="name"><svg class="ico"><use href="#i-bolt"/></svg>Turbo</span><input id="turbo" type="checkbox" role="switch" data-toggle="turbo" /></label>
+          <label class="row" for="display"><span class="name"><svg class="ico"><use href="#i-screen"/></svg>Display</span><input id="display" type="checkbox" role="switch" data-toggle="display" checked /></label>
+        </div>
+        <div class="field">
+          <span class="label" id="off-label">Desligar às</span>
+          <div class="clock">
+            <button class="step" id="time-minus" type="button" aria-label="Quinze minutos antes"><svg class="ico"><use href="#i-minus"/></svg></button>
+            <span class="clock-value" id="off-at">23:30</span>
+            <button class="step" id="time-plus" type="button" aria-label="Quinze minutos depois"><svg class="ico"><use href="#i-plus"/></svg></button>
+            <button class="text" id="time-clear" type="button">Limpar</button>
+          </div>
+          <p class="help" id="schedule-label" hidden></p>
+        </div>
+      </div>
+      <div class="face">
+      <header>
+        <div class="who pywebview-drag-region">
+          <span class="mark" aria-hidden="true">
+            <svg class="ico cool"><use href="#i-cool"/></svg>
+            <svg class="ico heat"><use href="#i-heat"/></svg>
+            <svg class="ico auto"><use href="#i-auto"/></svg>
+            <svg class="ico dry"><use href="#i-dry"/></svg>
+            <svg class="ico fan"><use href="#i-fan"/></svg>
+          </span>
+          <div class="titles">
+            <h1>Ar</h1>
+            <p class="meta" id="model">26° no ambiente</p>
+          </div>
+        </div>
+        <div class="actions">
+          <button class="icon" id="expand" type="button" aria-expanded="false" aria-label="Expandir">
+            <svg class="ico chev down"><use href="#i-down"/></svg>
+            <svg class="ico chev up"><use href="#i-up"/></svg>
+          </button>
+          <button class="icon" id="close" type="button" aria-label="Fechar"><svg class="ico"><use href="#i-x"/></svg></button>
+          <button class="icon is-on" id="power" type="button" aria-label="Desligar"><svg class="ico"><use href="#i-power"/></svg></button>
+        </div>
+      </header>
+
+      <div class="readout">
+        <button class="step" id="minus" type="button" aria-label="Diminuir temperatura"><svg class="ico"><use href="#i-minus"/></svg></button>
+        <div class="figure">
+          <input class="target" id="target" type="number" inputmode="numeric" aria-label="Temperatura alvo" min="16" max="30" step="1" value="23" />
+          <p class="meta" id="caption">Resfriando</p>
+        </div>
+        <button class="step" id="plus" type="button" aria-label="Aumentar temperatura"><svg class="ico"><use href="#i-plus"/></svg></button>
+      </div>
+      <input class="range" id="range" type="range" min="16" max="30" step="1" value="23" aria-label="Ajustar temperatura" />
+      <p class="alert" id="alert" hidden></p>
+      </div>
+    </article>
+  </div>
+
+  <script>
+    const MODES = {
+      cool: "Resfriando",
+      heat: "Aquecendo",
+      auto: "Automático",
+      dry: "Desumidificando",
+      fan: "Ventilando"
+    };
+    const ACCENTS = {
+      cool: "#3aa0d8",
+      heat: "#e25b32",
+      auto: "#8b7cf7",
+      dry: "#3cbfa8",
+      fan: "#9aa3b2"
+    };
+
+    const widget = document.getElementById("widget");
+    const targetInput = document.getElementById("target");
+    const rangeInput = document.getElementById("range");
+
+    let state = {
+      connected: false,
+      power: true,
+      mode: "cool",
+      target: 23,
+      ambient: 26,
+      fan: "medium",
+      swing: true,
+      eco: false,
+      turbo: false,
+      display: true,
+      schedule: "",
+      error: "",
+      min: 16,
+      max: 30
+    };
+
+    function bridge() {
+      if (window.pywebview && window.pywebview.api) return window.pywebview.api;
+      return null;
+    }
+
+    function degrees(value) {
+      if (value === null || value === undefined || Number.isNaN(Number(value))) return "—";
+      const number = Number(value);
+      return (Number.isInteger(number) ? String(number) : number.toFixed(1)) + "°";
+    }
+
+    function paint() {
+      widget.style.setProperty("--accent", state.power ? (ACCENTS[state.mode] || ACCENTS.cool) : "#8b95a3");
+      widget.classList.toggle("off", !state.power);
+      widget.dataset.mode = state.mode;
+      targetInput.min = String(state.min);
+      targetInput.max = String(state.max);
+      rangeInput.min = String(state.min);
+      rangeInput.max = String(state.max);
+      if (document.activeElement !== targetInput) targetInput.value = String(state.target);
+      rangeInput.value = String(state.target);
+      document.getElementById("minus").disabled = state.target <= state.min;
+      document.getElementById("plus").disabled = state.target >= state.max;
+      document.getElementById("caption").textContent = state.power ? (MODES[state.mode] || "Resfriando") : "Desligado";
+      const ambient = degrees(state.ambient);
+      document.getElementById("model").textContent = state.connected ? ambient + " agora" : "Sem rede";
+      const power = document.getElementById("power");
+      power.classList.toggle("is-on", state.power);
+      power.setAttribute("aria-label", state.power ? "Desligar" : "Ligar");
+      document.querySelectorAll("#modes button").forEach(function (el) {
+        el.setAttribute("aria-checked", el.dataset.mode === state.mode ? "true" : "false");
+      });
+      document.querySelectorAll("#fans button").forEach(function (el) {
+        el.setAttribute("aria-checked", el.dataset.fan === state.fan ? "true" : "false");
+      });
+      document.getElementById("swing").checked = state.swing;
+      document.getElementById("eco").checked = state.eco;
+      document.getElementById("turbo").checked = state.turbo;
+      document.getElementById("display").checked = state.display;
+      const help = document.getElementById("schedule-label");
+      const countdown = state.schedule && state.schedule.indexOf("min") !== -1;
+      help.hidden = !countdown;
+      help.textContent = countdown ? state.schedule : "";
+      const alert = document.getElementById("alert");
+      alert.hidden = !state.error;
+      alert.textContent = state.error || "";
+      syncGate();
+      document.getElementById("login-error").textContent = state.error || "";
+    }
+
+    function adopt(remote) {
+      if (!remote) return;
+      if (!remote.connected) {
+        state.connected = false;
+        state.error = remote.error || "";
+        paint();
+        return;
+      }
+      state = remote;
+      paint();
+    }
+
+    let inflight = 0;
+
+    async function send(name) {
+      const api = bridge();
+      const args = Array.prototype.slice.call(arguments, 1);
+      if (!api || !state.connected) return null;
+      inflight += 1;
+      try {
+        return await api[name].apply(api, args);
+      } finally {
+        inflight -= 1;
+      }
+    }
+
+    async function changeTarget(value) {
+      const next = Math.min(state.max, Math.max(state.min, value));
+      state.target = next;
+      paint();
+      const remote = await send("set_target", next);
+      if (remote) adopt(remote);
+    }
+
+    document.getElementById("minus").addEventListener("click", function () {
+      changeTarget(state.target - 1);
+    });
+    document.getElementById("plus").addEventListener("click", function () {
+      changeTarget(state.target + 1);
+    });
+    rangeInput.addEventListener("input", function () {
+      state.target = Number(rangeInput.value);
+      if (document.activeElement !== targetInput) targetInput.value = rangeInput.value;
+      document.getElementById("minus").disabled = state.target <= state.min;
+      document.getElementById("plus").disabled = state.target >= state.max;
+    });
+    rangeInput.addEventListener("change", function () {
+      changeTarget(Number(rangeInput.value));
+    });
+    targetInput.addEventListener("change", function () {
+      changeTarget(Number(targetInput.value));
+    });
+
+    document.getElementById("power").addEventListener("click", async function () {
+      state.power = !state.power;
+      paint();
+      const remote = await send("set_power", state.power);
+      if (remote) adopt(remote);
+    });
+
+    document.getElementById("modes").addEventListener("click", async function (event) {
+      const button = event.target.closest("button");
+      if (!button) return;
+      state.mode = button.dataset.mode;
+      state.power = true;
+      paint();
+      const remote = await send("set_mode", state.mode);
+      if (remote) adopt(remote);
+    });
+
+    document.getElementById("fans").addEventListener("click", async function (event) {
+      const button = event.target.closest("button");
+      if (!button) return;
+      state.fan = button.dataset.fan;
+      paint();
+      const remote = await send("set_fan", state.fan);
+      if (remote) adopt(remote);
+    });
+
+    document.querySelector(".rows").addEventListener("change", async function (event) {
+      const input = event.target;
+      if (!input.dataset || !input.dataset.toggle) return;
+      state[input.dataset.toggle] = input.checked;
+      paint();
+      const remote = await send("set_toggle", input.dataset.toggle, input.checked);
+      if (remote) adopt(remote);
+    });
+
+    let offAt = "23:30";
+
+    function shiftOffAt(delta) {
+      const parts = offAt.split(":");
+      let total = Number(parts[0]) * 60 + Number(parts[1]) + delta;
+      total = ((total % 1440) + 1440) % 1440;
+      const hour = String(Math.floor(total / 60)).padStart(2, "0");
+      const minute = String(total % 60).padStart(2, "0");
+      offAt = hour + ":" + minute;
+      document.getElementById("off-at").textContent = offAt;
+      send("set_off_at", offAt).then(function (remote) {
+        if (remote) adopt(remote);
+      });
+    }
+
+    document.getElementById("time-minus").addEventListener("click", function () {
+      shiftOffAt(-15);
+    });
+    document.getElementById("time-plus").addEventListener("click", function () {
+      shiftOffAt(15);
+    });
+    document.getElementById("time-clear").addEventListener("click", async function () {
+      const remote = await send("set_off_at", "");
+      if (remote) adopt(remote);
+    });
+
+    document.getElementById("login").addEventListener("submit", async function (event) {
+      event.preventDefault();
+      const api = bridge();
+      if (!api) return;
+      const button = document.getElementById("go");
+      const label = document.getElementById("go-label");
+      button.disabled = true;
+      button.setAttribute("aria-busy", "true");
+      label.textContent = "Entrando…";
+      document.getElementById("go-spin").hidden = false;
+      document.getElementById("login-error").textContent = "";
+      const remote = await api.connect(
+        document.getElementById("email").value,
+        document.getElementById("password").value
+      );
+      document.getElementById("password").value = "";
+      button.disabled = false;
+      button.removeAttribute("aria-busy");
+      label.textContent = "Entrar";
+      document.getElementById("go-spin").hidden = true;
+      adopt(remote);
+    });
+
+    let expanded = false;
+    let gateOpen = false;
+    let collapseTimer = 0;
+
+    function syncGate() {
+      const need = document.body.classList.contains("app") && !state.connected;
+      document.body.classList.toggle("needs-login", need);
+      if (need === gateOpen) return;
+      gateOpen = need;
+      const api = bridge();
+      if (api) api.set_screen(need ? "gate" : (expanded ? "full" : "widget"));
+    }
+
+    function applySize(next) {
+      expanded = next;
+      const button = document.getElementById("expand");
+      button.setAttribute("aria-expanded", next ? "true" : "false");
+      button.setAttribute("aria-label", next ? "Recolher" : "Expandir");
+      const api = bridge();
+      const live = api && !document.body.classList.contains("needs-login");
+      window.clearTimeout(collapseTimer);
+      if (next) {
+        document.body.classList.remove("is-collapsed");
+        document.body.classList.remove("compact");
+        if (live) api.set_screen("full");
+        return;
+      }
+      document.body.classList.add("compact");
+      if (live) api.set_screen("widget");
+      collapseTimer = window.setTimeout(function () {
+        document.body.classList.add("is-collapsed");
+      }, 180);
+    }
+
+    document.getElementById("expand").addEventListener("click", function () {
+      applySize(!expanded);
+    });
+
+    document.getElementById("close").addEventListener("click", function () {
+      const api = bridge();
+      if (api) api.close();
+    });
+
+    document.getElementById("gate-close").addEventListener("click", function () {
+      const api = bridge();
+      if (api) api.close();
+    });
+
+    window.addEventListener("pywebviewready", async function () {
+      document.body.classList.add("app");
+      const account = await bridge().account();
+      if (account && account.email) document.getElementById("email").value = account.email;
+      const remote = await bridge().state();
+      adopt(remote);
+      if (remote.connected) applySize(false);
+      setInterval(async function () {
+        if (inflight > 0) return;
+        adopt(await bridge().state());
+      }, 4000);
+    });
+
+    paint();
+  </script>
+</body>
+</html>
